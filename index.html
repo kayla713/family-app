@@ -285,6 +285,11 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
 .dpad .up{grid-area:up;background:rgba(79,195,247,.35)} .dpad .left{grid-area:left} .dpad .down{grid-area:down} .dpad .right{grid-area:right}
 .bk-drop{width:72px;height:112px;border-radius:18px!important;background:rgba(255,183,77,.35)!important;font-size:30px}
 #g-lives{font-size:16px;letter-spacing:2px}
+.bk-row{display:flex;gap:10px;justify-content:center;width:100%}
+.bk-btn{width:84px;height:56px;border-radius:16px;background:rgba(255,255,255,.14);font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}
+.bk-btn.fire{background:rgba(255,183,77,.35);font-size:16px;font-weight:700}
+.bk-btn:active{background:rgba(255,255,255,.32)}
+.gov{touch-action:none}
 #g-msg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,15,24,.75)}
 #g-msg[hidden]{display:none}
 #g-msg .box{background:#1B232E;border-radius:20px;padding:26px 30px;text-align:center}
@@ -977,16 +982,27 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
   // ===== 벽돌 깨기 =====
   function Brick(){
     const W=260,H=400; fit(W,H);
-    const PW=56,PH=10,BR=5,COLS=8,BW=W/COLS,BH=14;
+    const PW=64,PH=10,BR=5,COLS=8,BW=W/COLS,BH=14;
     let px,bx,by,vx,vy,bricks,score,lives,level,dead,launched,floats,parts,frame,paddleW;
     const ROWC=['#EF5350','#FFA726','#FFEE58','#66BB6A','#42A5F5','#AB47BC'];
-    ctl.innerHTML='<div class="g-hint">화면을 좌우로 드래그해서 막대를 움직여요 · 톡 치면 공 발사 · 목숨 3개</div><div id="g-lives"></div>';
+    ctl.innerHTML='<div class="g-hint">화면 아무 데나 좌우로 밀면 막대가 따라와요 · 톡 치면 발사</div><div class="bk-row"><button class="bk-btn" data-m="-1" aria-label="왼쪽">◀</button><button class="bk-btn fire" id="bk-fire" aria-label="발사">발사</button><button class="bk-btn" data-m="1" aria-label="오른쪽">▶</button></div><div id="g-lives"></div>';
+    fit(W,H);
     const livesEl=$('#g-lives'); const drawLives=()=>{ livesEl.textContent='❤️'.repeat(lives); };
     function build(){ bricks=[]; const rows=Math.min(6,3+level); for(let r=0;r<rows;r++)for(let c=0;c<COLS;c++){ const hp=(level>=2&&r<1)?2:1; bricks.push({x:c*BW,y:40+r*(BH+4),hp,c:ROWC[r%ROWC.length]}); } }
     function resetBall(){ bx=px; by=H-40; vx=0; vy=0; launched=false; }
     function launch(){ if(launched||dead)return; launched=true; const sp=3.6+level*0.3; const a=(-Math.PI/2)+(Math.random()-.5)*0.8; vx=Math.cos(a)*sp; vy=Math.sin(a)*sp; }
-    let dragging=false; const toX=e=>{ const r=cv.getBoundingClientRect(); return (e.clientX-r.left)/r.width*W; };
-    cv.onpointerdown=e=>{ e.preventDefault(); dragging=true; px=toX(e); launch(); }; cv.onpointermove=e=>{ if(dragging)px=toX(e); }; cv.onpointerup=cv.onpointercancel=()=>{dragging=false;};
+    // 화면 아무 데나: 움직인 만큼 막대 이동, 탭이면 발사
+    let dragX=null, moved=0, hold=0, holdIv=null;
+    const scale=()=>W/cv.getBoundingClientRect().width;
+    const onDown=e=>{ if(e.target.closest('#g-close')||e.target.closest('#g-msg')||e.target.closest('.bk-btn'))return; e.preventDefault(); dragX=e.clientX; moved=0; };
+    const onMove=e=>{ if(dragX===null)return; const dx=(e.clientX-dragX)*scale()*1.25; dragX=e.clientX; moved+=Math.abs(dx); px+=dx; };
+    const onUp=()=>{ if(dragX===null)return; if(moved<6)launch(); dragX=null; };
+    ov.addEventListener('pointerdown',onDown); ov.addEventListener('pointermove',onMove); ov.addEventListener('pointerup',onUp); ov.addEventListener('pointercancel',onUp);
+    ctl.querySelectorAll('[data-m]').forEach(b=>{ const dir=Number(b.dataset.m); const stop=()=>{ hold=0; clearInterval(holdIv); };
+      b.addEventListener('pointerdown',e=>{ e.preventDefault(); hold=dir; px+=dir*10; clearInterval(holdIv); holdIv=setInterval(()=>{ px+=hold*6; },16); });
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop)); });
+    $('#bk-fire').addEventListener('pointerdown',e=>{ e.preventDefault(); launch(); });
+    cv.onpointerdown=null; cv.onpointermove=null; cv.onpointerup=cv.onpointercancel=null;
     const key=e=>{ if(e.key==='ArrowLeft')px-=16; if(e.key==='ArrowRight')px+=16; if(e.key===' ')launch(); };
     function burst(x,y,c){ for(let i=0;i<8;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,c,life:18}); }
     function step(){ frame++; px=Math.max(paddleW/2,Math.min(W-paddleW/2,px)); if(!launched){ bx=px; return; }
@@ -995,7 +1011,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
       const py=H-24;
       if(vy>0&&by+BR>=py&&by+BR<=py+PH+4&&bx>=px-paddleW/2-BR&&bx<=px+paddleW/2+BR){ by=py-BR; const rel=(bx-px)/(paddleW/2); const sp=Math.min(7,Math.hypot(vx,vy)+0.05); const a=rel*1.1; vx=Math.sin(a)*sp; vy=-Math.cos(a)*sp; }
       for(let i=bricks.length-1;i>=0;i--){ const b=bricks[i]; if(bx+BR>b.x&&bx-BR<b.x+BW&&by+BR>b.y&&by-BR<b.y+BH){ const ox=Math.min(bx+BR-b.x,b.x+BW-(bx-BR)), oy=Math.min(by+BR-b.y,b.y+BH-(by-BR)); if(ox<oy)vx=-vx; else vy=-vy; b.hp--; if(b.hp<=0){ bricks.splice(i,1); const pts=10*level; score+=pts; scoreEl.textContent=score; floats.push({x:b.x+BW/2,y:b.y,t:'+'+pts,life:28}); burst(b.x+BW/2,b.y+BH/2,b.c); } break; } }
-      if(!bricks.length){ level++; score+=100; scoreEl.textContent=score; floats.push({x:W/2,y:H/2,t:'+100 다음 판!',life:45}); paddleW=Math.max(40,PW-(level-1)*4); build(); resetBall(); }
+      if(!bricks.length){ level++; score+=100; scoreEl.textContent=score; floats.push({x:W/2,y:H/2,t:'+100 다음 판!',life:45}); paddleW=Math.max(46,PW-(level-1)*4); build(); resetBall(); }
       if(by>H+BR){ lives--; drawLives(); floats.push({x:W/2,y:H-80,t:'−❤️',life:30}); if(lives<=0){ dead=true; over('brick',score); } else resetBall(); }
       parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.life--;}); parts=parts.filter(p=>p.life>0);
       floats.forEach(f=>{f.y-=.8;f.life--;}); floats=floats.filter(f=>f.life>0); }
@@ -1009,7 +1025,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
       ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='11px "Noto Sans KR",sans-serif'; ctx.textAlign='left'; ctx.fillText(level+'판',6,14); }
     function loop(){ if(dead)return; step(); if(dead)return; draw(); raf=requestAnimationFrame(loop); }
     return { start(){ score=0; lives=3; level=1; dead=false; floats=[]; parts=[]; frame=0; paddleW=PW; px=W/2; build(); resetBall(); scoreEl.textContent='0'; drawLives(); window.addEventListener('keydown',key); raf=requestAnimationFrame(loop); },
-      stop(){ dead=true; window.removeEventListener('keydown',key); } };
+      stop(){ dead=true; clearInterval(holdIv); window.removeEventListener('keydown',key); ov.removeEventListener('pointerdown',onDown); ov.removeEventListener('pointermove',onMove); ov.removeEventListener('pointerup',onUp); ov.removeEventListener('pointercancel',onUp); } };
   }
   // ===== 비행기 슈팅 =====
   function Plane(){
@@ -1017,6 +1033,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
     let px,bul,en,ebul,stars,score,lives,dead,t0,frame,shake;
     function reset(){ floats=[]; px=W/2; bul=[]; en=[]; ebul=[]; stars=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.5+.5})); score=0; lives=3; dead=false; frame=0; shake=0; scoreEl.textContent='0'; }
     ctl.innerHTML='<div class="g-hint">화면을 좌우로 드래그해서 움직여요 · 자동 발사</div><div id="g-lives"></div>';
+    fit(W,H);
     const livesEl=$('#g-lives');
     function drawLives(){ livesEl.textContent='❤️'.repeat(lives); }
     let dragging=false; const toX=e=>{ const r=cv.getBoundingClientRect(); return (e.clientX-r.left)/r.width*W; };
