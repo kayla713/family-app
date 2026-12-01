@@ -985,23 +985,19 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
     const PW=64,PH=10,BR=5,COLS=8,BW=W/COLS,BH=14;
     let px,bx,by,vx,vy,bricks,score,lives,level,dead,launched,floats,parts,frame,paddleW;
     const ROWC=['#EF5350','#FFA726','#FFEE58','#66BB6A','#42A5F5','#AB47BC'];
-    ctl.innerHTML='<div class="g-hint">화면 아무 데나 좌우로 밀면 막대가 따라와요 · 톡 치면 발사</div><div class="bk-row"><button class="bk-btn" data-m="-1" aria-label="왼쪽">◀</button><button class="bk-btn fire" id="bk-fire" aria-label="발사">발사</button><button class="bk-btn" data-m="1" aria-label="오른쪽">▶</button></div><div id="g-lives"></div>';
+    ctl.innerHTML='<div class="g-hint">화면 아무 데나 좌우로 밀면 막대가 따라와요 · 톡 치면 발사</div><div id="g-lives"></div>';
     fit(W,H);
     const livesEl=$('#g-lives'); const drawLives=()=>{ livesEl.textContent='❤️'.repeat(lives); };
     function build(){ bricks=[]; const rows=Math.min(6,3+level); for(let r=0;r<rows;r++)for(let c=0;c<COLS;c++){ const hp=(level>=2&&r<1)?2:1; bricks.push({x:c*BW,y:40+r*(BH+4),hp,c:ROWC[r%ROWC.length]}); } }
     function resetBall(){ bx=px; by=H-40; vx=0; vy=0; launched=false; }
     function launch(){ if(launched||dead)return; launched=true; const sp=3.6+level*0.3; const a=(-Math.PI/2)+(Math.random()-.5)*0.8; vx=Math.cos(a)*sp; vy=Math.sin(a)*sp; }
     // 화면 아무 데나: 움직인 만큼 막대 이동, 탭이면 발사
-    let dragX=null, moved=0, hold=0, holdIv=null;
+    let dragX=null, moved=0;
     const scale=()=>W/cv.getBoundingClientRect().width;
-    const onDown=e=>{ if(e.target.closest('#g-close')||e.target.closest('#g-msg')||e.target.closest('.bk-btn'))return; e.preventDefault(); dragX=e.clientX; moved=0; };
+    const onDown=e=>{ if(e.target.closest('#g-close')||e.target.closest('#g-msg'))return; e.preventDefault(); dragX=e.clientX; moved=0; };
     const onMove=e=>{ if(dragX===null)return; const dx=(e.clientX-dragX)*scale()*1.25; dragX=e.clientX; moved+=Math.abs(dx); px+=dx; };
     const onUp=()=>{ if(dragX===null)return; if(moved<6)launch(); dragX=null; };
     ov.addEventListener('pointerdown',onDown); ov.addEventListener('pointermove',onMove); ov.addEventListener('pointerup',onUp); ov.addEventListener('pointercancel',onUp);
-    ctl.querySelectorAll('[data-m]').forEach(b=>{ const dir=Number(b.dataset.m); const stop=()=>{ hold=0; clearInterval(holdIv); };
-      b.addEventListener('pointerdown',e=>{ e.preventDefault(); hold=dir; px+=dir*10; clearInterval(holdIv); holdIv=setInterval(()=>{ px+=hold*6; },16); });
-      ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop)); });
-    $('#bk-fire').addEventListener('pointerdown',e=>{ e.preventDefault(); launch(); });
     cv.onpointerdown=null; cv.onpointermove=null; cv.onpointerup=cv.onpointercancel=null;
     const key=e=>{ if(e.key==='ArrowLeft')px-=16; if(e.key==='ArrowRight')px+=16; if(e.key===' ')launch(); };
     function burst(x,y,c){ for(let i=0;i<8;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,c,life:18}); }
@@ -1025,7 +1021,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
       ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='11px "Noto Sans KR",sans-serif'; ctx.textAlign='left'; ctx.fillText(level+'판',6,14); }
     function loop(){ if(dead)return; step(); if(dead)return; draw(); raf=requestAnimationFrame(loop); }
     return { start(){ score=0; lives=3; level=1; dead=false; floats=[]; parts=[]; frame=0; paddleW=PW; px=W/2; build(); resetBall(); scoreEl.textContent='0'; drawLives(); window.addEventListener('keydown',key); raf=requestAnimationFrame(loop); },
-      stop(){ dead=true; clearInterval(holdIv); window.removeEventListener('keydown',key); ov.removeEventListener('pointerdown',onDown); ov.removeEventListener('pointermove',onMove); ov.removeEventListener('pointerup',onUp); ov.removeEventListener('pointercancel',onUp); } };
+      stop(){ dead=true; window.removeEventListener('keydown',key); ov.removeEventListener('pointerdown',onDown); ov.removeEventListener('pointermove',onMove); ov.removeEventListener('pointerup',onUp); ov.removeEventListener('pointercancel',onUp); } };
   }
   // ===== 비행기 슈팅 =====
   function Plane(){
