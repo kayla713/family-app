@@ -226,7 +226,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
 .tile{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .tile:active{transform:scale(.97)}
 .tile .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;color:#fff}
-.tile .ico.b{background:#5C6BC0} .tile .ico.p{background:#29B6F6} .tile .ico.m{background:#8D6E63} .tile .ico.j{background:#FF7043} .tile .ico.mt{background:#26A69A} .tile .ico.sd{background:#F4511E}
+.tile .ico.b{background:#5C6BC0} .tile .ico.p{background:#29B6F6} .tile .ico.m{background:#8D6E63} .tile .ico.j{background:#FF7043} .tile .ico.mt{background:#26A69A} .tile .ico.sd{background:#F4511E} .tile .ico.st{background:#3949AB}
 .tile .t{font-size:13px;font-weight:500;margin-top:2px;white-space:nowrap}
 .tile .bs{font-size:10.5px;color:var(--muted)} .tile .bs b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
 .rankbox{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 10px 10px;margin-top:12px}
@@ -285,6 +285,11 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
 .dpad .up{grid-area:up;background:rgba(79,195,247,.35)} .dpad .left{grid-area:left} .dpad .down{grid-area:down} .dpad .right{grid-area:right}
 .bk-drop{width:72px;height:112px;border-radius:18px!important;background:rgba(255,183,77,.35)!important;font-size:30px}
 #g-lives{font-size:16px;letter-spacing:2px}
+.st-row{display:flex;gap:12px;width:100%;max-width:380px}
+.st-btn{flex:1;height:72px;border-radius:18px;background:rgba(255,255,255,.14);font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;-webkit-user-select:none;width:auto}
+.st-btn small{font-size:12px;opacity:.8;font-weight:500}
+.st-btn.go{background:rgba(105,240,174,.25)}
+.st-btn:active{background:rgba(255,255,255,.32)}
 .bk-row{display:flex;gap:10px;justify-content:center;width:100%}
 .bk-btn{width:84px;height:56px;border-radius:16px;background:rgba(255,255,255,.14);font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-btn.fire{background:rgba(255,183,77,.35);font-size:16px;font-weight:700}
@@ -374,6 +379,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
         <button class="tile" data-game="jump"><span class="ico j">🦖</span><span class="t">점프 게임</span><span class="bs">내 최고 <b id="best-jump">0</b></span></button>
         <button class="tile" data-game="math"><span class="ico mt">🧮</span><span class="t">암산 대결</span><span class="bs">내 최고 <b id="best-math">0</b></span></button>
         <button class="tile" data-game="brick"><span class="ico sd">🧱</span><span class="t">벽돌 깨기</span><span class="bs">내 최고 <b id="best-brick">0</b></span></button>
+        <button class="tile" data-game="stairs"><span class="ico st">🪜</span><span class="t">무한의 계단</span><span class="bs">내 최고 <b id="best-stairs">0</b></span></button>
       </div>
       <div class="rankbox">
         <h3>🏆 가족 랭킹</h3>
@@ -812,18 +818,18 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
   const $=s=>document.querySelector(s);
   const ov=$('#game-ov'), cv=$('#gcv'), ctx=cv.getContext('2d');
   const scoreEl=$('#g-score'), bestEl=$('#g-best'), titleEl=$('#g-title'), ctl=$('#g-ctl'), msg=$('#g-msg');
-  let raf=0, game=null, best={blocks:0,plane:0,mole:0,jump:0,math:0,brick:0};
+  let raf=0, game=null, best={blocks:0,plane:0,mole:0,jump:0,math:0,brick:0,stairs:0};
   try{ best=Object.assign(best,JSON.parse(localStorage.getItem('fam-best')||'{}')); }catch(e){}
   function saveBest(k,v){ if(v>best[k]){ best[k]=v; try{localStorage.setItem('fam-best',JSON.stringify(best));}catch(e){} } bestEl.textContent=best[k].toLocaleString('ko-KR'); $('#best-'+k).textContent=best[k].toLocaleString('ko-KR'); }
   function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
   function open(kind){
     ov.classList.add('on'); document.body.style.overflow='hidden';
-    titleEl.textContent={blocks:'블록 쌓기',plane:'비행기 슈팅',mole:'두더지 잡기',jump:'점프 게임',math:'암산 대결',brick:'벽돌 깨기'}[kind];
+    titleEl.textContent={blocks:'블록 쌓기',plane:'비행기 슈팅',mole:'두더지 잡기',jump:'점프 게임',math:'암산 대결',brick:'벽돌 깨기',stairs:'무한의 계단'}[kind];
     cv.style.display=(kind==='mole'||kind==='math')?'none':'';
     bestEl.textContent=best[kind].toLocaleString('ko-KR');
     msg.hidden=true;
     cancelAnimationFrame(raf);
-    game=kind==='blocks'?Blocks():kind==='plane'?Plane():kind==='mole'?Mole():kind==='jump'?Jump():kind==='math'?MathGame():Brick();
+    game=kind==='blocks'?Blocks():kind==='plane'?Plane():kind==='mole'?Mole():kind==='jump'?Jump():kind==='math'?MathGame():kind==='brick'?Brick():Stairs();
     game.start();
   }
   function close(){ ov.classList.remove('on'); document.body.style.overflow=''; cancelAnimationFrame(raf); if(game&&game.stop)game.stop(); game=null; }
@@ -833,7 +839,7 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
   Object.keys(best).forEach(k=>{ const e=$('#best-'+k); if(e)e.textContent=best[k].toLocaleString('ko-KR'); });
   function over(kind,score){ openWithRank(kind); saveBest(kind,score); $('#g-msg-score').textContent=score.toLocaleString('ko-KR')+'점'; msg.hidden=false;
     if(window.FAM){ window.FAM.saveScore(kind,window.FAM.me(),score).catch(()=>{}); } renderRank(lastScores); }
-  const GAMES={blocks:'블록 쌓기',plane:'비행기 슈팅',mole:'두더지 잡기',jump:'점프 게임',math:'암산 대결',brick:'벽돌 깨기'};
+  const GAMES={blocks:'블록 쌓기',plane:'비행기 슈팅',mole:'두더지 잡기',jump:'점프 게임',math:'암산 대결',brick:'벽돌 깨기',stairs:'무한의 계단'};
   let lastScores=[];
   function renderRank(scores){
     lastScores=scores; if(!window.FAM) return;
@@ -1023,6 +1029,41 @@ nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-
     function loop(){ if(dead)return; step(); if(dead)return; draw(); raf=requestAnimationFrame(loop); }
     return { start(){ score=0; lives=3; level=1; dead=false; floats=[]; parts=[]; frame=0; paddleW=PW; px=W/2; build(); resetBall(); scoreEl.textContent='0'; drawLives(); window.addEventListener('keydown',key); raf=requestAnimationFrame(loop); },
       stop(){ dead=true; window.removeEventListener('keydown',key); ov.removeEventListener('pointerdown',onDown); ov.removeEventListener('pointermove',onMove); ov.removeEventListener('pointerup',onUp); ov.removeEventListener('pointercancel',onUp); } };
+  }
+  // ===== 무한의 계단 =====
+  function Stairs(){
+    const W=240,H=400; fit(W,H);
+    const SW=40,SH=24; // 계단 폭/높이
+    let stairs,dir,steps,score,dead,energy,camY,tgtCamY,px,py,tpx,tpy,frame,falling,fy,fvy,floats,best;
+    ctl.innerHTML='<div class="g-hint">계단이 있는 쪽으로 올라가요 · 시간 게이지가 다 닳기 전에 계속 눌러요!</div><div class="st-row"><button class="st-btn" id="st-turn">🔄<small>방향 바꾸기</small></button><button class="st-btn go" id="st-go">⬆️<small>오르기</small></button></div>';
+    fit(W,H);
+    function gen(){ while(stairs.length<steps+14){ const last=stairs[stairs.length-1]; let d=last.d; if(stairs.length>2&&Math.random()<0.38) d=-d; if(last.x+d*SW<SW||last.x+d*SW>W-SW) d=-d; stairs.push({x:last.x+d*SW,y:last.y-SH,d}); } }
+    function climb(turn){ if(dead||falling)return; if(turn) dir=-dir; const next=stairs[steps+1];
+      if(next.x===stairs[steps].x+dir*SW){ steps++; score=steps; scoreEl.textContent=score; energy=Math.min(1,energy+0.18); tpx=next.x; tpy=next.y; tgtCamY=next.y-H*0.55; if(steps%50===0){ floats.push({x:W/2,y:tpy-40,t:steps+'계단! 🎉',life:50}); } if(navigator.vibrate)navigator.vibrate(8); }
+      else { falling=true; fy=0; fvy=-3; px=stairs[steps].x+dir*SW; setTimeout(()=>{ dead=true; over('stairs',score); },800); } }
+    $('#st-turn').addEventListener('pointerdown',e=>{e.preventDefault();climb(true);});
+    $('#st-go').addEventListener('pointerdown',e=>{e.preventDefault();climb(false);});
+    const key=e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ const want=e.key==='ArrowLeft'?-1:1; climb(want!==dir); } else if(e.key===' '||e.key==='ArrowUp') climb(false); };
+    function step(){ frame++; if(dead)return; if(!falling&&steps>0){ energy-=0.0035+Math.min(0.006,steps*0.00004); if(energy<=0){ energy=0; falling=true; fy=0; fvy=-2; setTimeout(()=>{ dead=true; over('stairs',score); },800); } }
+      px+=(tpx-px)*0.4; py+=(tpy-py)*0.4; camY+=(tgtCamY-camY)*0.15; if(falling){ fvy+=0.5; fy+=fvy; }
+      floats.forEach(f=>{f.y-=.6;f.life--;}); floats=floats.filter(f=>f.life>0); gen(); }
+    function hero(x,y,d,fall){ ctx.save(); ctx.translate(x,y); if(d<0)ctx.scale(-1,1); if(fall)ctx.rotate(fy*0.05);
+      ctx.fillStyle='#FFB74D'; ctx.fillRect(-7,-30,14,14); ctx.fillStyle='#212121'; ctx.fillRect(2,-26,3,3); ctx.fillStyle='#E53935'; ctx.fillRect(-7,-34,14,5);
+      ctx.fillStyle='#42A5F5'; ctx.fillRect(-6,-16,12,10); const t=Math.sin(frame*0.6)*(Math.abs(tpx-px)>1?3:0); ctx.fillStyle='#1565C0'; ctx.fillRect(-6,-6,5,6+t); ctx.fillRect(1,-6,5,6-t); ctx.restore(); }
+    function draw(){ const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1A237E'); g.addColorStop(1,'#4A148C'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,.5)'; for(let i=0;i<18;i++){ const sx=(i*53)%W, sy=((i*97)-camY*0.2)%H; ctx.fillRect(sx,(sy+H)%H,1.5,1.5); }
+      for(let i=Math.max(0,steps-8);i<stairs.length;i++){ const s=stairs[i]; const y=s.y-camY; if(y>H+30||y<-30)continue;
+        ctx.fillStyle=i===steps?'#FFD54F':'#8D6E63'; ctx.fillRect(s.x-SW/2,y,SW,SH); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(s.x-SW/2,y+SH-5,SW,5); ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(s.x-SW/2,y,SW,3); }
+      const hy=(falling?py+fy:py)-camY; hero(px,hy,dir,falling);
+      // 방향 화살표
+      if(!falling&&!dead){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.font='bold 16px sans-serif'; ctx.textAlign='center'; ctx.fillText(dir>0?'→':'←',px+dir*22,py-camY-40); }
+      // 에너지 바
+      ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(14,12,W-28,10); ctx.fillStyle=energy>0.3?'#69F0AE':'#FF5252'; ctx.fillRect(14,12,(W-28)*energy,10);
+      ctx.font='bold 14px "Noto Sans KR",sans-serif'; ctx.textAlign='center'; floats.forEach(f=>{ ctx.globalAlpha=Math.min(1,f.life/15); ctx.fillStyle='#FFEB3B'; ctx.fillText(f.t,f.x,f.y-camY); }); ctx.globalAlpha=1;
+      if(steps===0&&!dead){ ctx.fillStyle='rgba(255,255,255,.8)'; ctx.font='13px "Noto Sans KR",sans-serif'; ctx.textAlign='center'; ctx.fillText('첫 계단은 오른쪽 → 오르기!',W/2,H/2+70); } }
+    function loop(){ step(); draw(); if(!dead) raf=requestAnimationFrame(loop); }
+    return { start(){ stairs=[{x:W/2-SW,y:H-60,d:1}]; dir=1; steps=0; score=0; dead=false; falling=false; energy=1; floats=[]; frame=0; gen(); px=tpx=stairs[0].x; py=tpy=stairs[0].y; camY=tgtCamY=stairs[0].y-H*0.55; scoreEl.textContent='0'; window.addEventListener('keydown',key); raf=requestAnimationFrame(loop); },
+      stop(){ dead=true; window.removeEventListener('keydown',key); } };
   }
   // ===== 비행기 슈팅 =====
   function Plane(){
